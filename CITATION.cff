@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "BioNsight: a mechanistic E. coli fed-batch digital twin"
+authors:
+  - family-names: "Ben Taieb"
+    given-names: "Khaled"
+version: "1.0.0"
+date-released: "2026-12-06"
+url: "https://bioprocess-digital-twin.vercel.app"
+repository-code: "https://github.com/btbkhaled/bioprocess-digital-twin"
+license: MIT
+keywords:
+  - bioprocess
+  - digital twin
+  - E. coli
+  - fed-batch
+  - Monod kinetics
+  - biomanufacturing

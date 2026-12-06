@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: Python · lint, types and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra dev
+      - run: uv run ruff check .
+      - run: uv run mypy src
+      - run: uv run pytest
+      - run: uv run python scripts/check_data_budget.py
+
+  r:
+    name: R · independent batch integration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.4"
+      - name: Install deSolve
+        run: Rscript -e 'if (!requireNamespace("deSolve", quietly = TRUE)) install.packages("deSolve", repos = "https://cloud.r-project.org")'
+      - run: Rscript r/cross_check.R
+
+  nextjs:
+    name: Next.js · typecheck, build and routes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: dashboard/pnpm-lock.yaml
+      - working-directory: dashboard
+        run: pnpm install --frozen-lockfile
+      - working-directory: dashboard
+        run: pnpm typecheck
+      - working-directory: dashboard
+        run: pnpm build
+      - name: Smoke test all routes
+        run: |
+          cd dashboard
+          pnpm start -p 3000 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/ || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          for path in "" bioreactor kinetics oxygen fedbatch optimization anomaly sensitivity methods; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:3000/$path")
+            echo "$code /$path"
+            [ "$code" = "200" ] || exit 1
+          done
+
+  docker:
+    name: Docker · dashboard image and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t bioprocess-twin:ci .
+      - run: |
+          docker run -d --name bioprocess-twin-ci -p 3001:3000 bioprocess-twin:ci
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/ || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          echo "home=$code"
+          curl -s http://localhost:3001/ | grep -q "A bioprocess twin"
+          docker rm -f bioprocess-twin-ci
