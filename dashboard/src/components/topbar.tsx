@@ -18,7 +18,6 @@ export function Topbar() {
           <Link
             href="/bioreactor"
             className="btn h-8 gap-1.5 px-2.5 text-[11px]"
-            aria-label="Open the interactive bioreactor"
           >
             <FlaskConical className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Run a batch</span>
