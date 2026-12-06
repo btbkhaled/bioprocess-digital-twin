@@ -42,6 +42,10 @@ oxygen transfer, process design search, global sensitivity and a synthetic fault
 - **Fault benchmark** — PyTorch autoencoder vs PCA on five synthetic fault families.
 - **Next.js dashboard** — nine static routes and a browser-side RK4 simulator.
 
+## Stack note
+
+The portfolio standard is a static **Next.js** dashboard rather than Streamlit; Recharts replaces Plotly, and SciPy handles the bounded design search. CasADi is not required for the published workflow.
+
 ## Dashboard routes
 
 | Route | What it answers |
